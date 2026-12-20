@@ -13,7 +13,7 @@ import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/scroll_behavior.dart'
     show NoOverscrollIndicator;
 import 'package:PiliPlus/common/widgets/scroll_physics.dart'
-    show tabBarView, platformAlwaysClampingPhysics, platformClampingPhysics;
+    show tabBarView, platformClampingPhysics;
 import 'package:PiliPlus/common/widgets/simple_app_bar.dart';
 import 'package:PiliPlus/common/widgets/svg/play_icon.dart';
 import 'package:PiliPlus/models/common/episode_panel_type.dart';
@@ -49,6 +49,7 @@ import 'package:PiliPlus/pages/video/widgets/intro_layout.dart';
 import 'package:PiliPlus/pages/video/widgets/player_focus.dart';
 import 'package:PiliPlus/pages/video/widgets/player_menu_layout.dart';
 import 'package:PiliPlus/pages/video/widgets/player_overlay_layout.dart';
+import 'package:PiliPlus/pages/video/widgets/pull_fullscreen_indicator.dart';
 import 'package:PiliPlus/pages/video/widgets/video_cover_layout.dart';
 import 'package:PiliPlus/pages/video/widgets/video_header.dart';
 import 'package:PiliPlus/pages/video/widgets/video_layout.dart';
@@ -76,6 +77,7 @@ import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/theme_utils.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -295,6 +297,36 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   // 继续播放或重新播放
   void continuePlay() {
     plPlayerController!.play();
+  }
+
+  /// 当前是否允许通过视频简介顶部下拉进入全屏。
+  bool _canPullDownToFullScreen() {
+    if (!Pref.enableIntroSlideFS || isFullScreen) return false;
+    if (!videoDetailController.videoState.value ||
+        !videoDetailController.autoPlay) {
+      return false;
+    }
+    final ctr = plPlayerController;
+    if (ctr == null ||
+        ctr.videoController == null ||
+        ctr.isLive ||
+        ctr.isPipMode ||
+        ctr.controlsLock.value) {
+      return false;
+    }
+    final outer = videoDetailController.scrollCtr;
+    if (outer.hasClients && outer.offset > 0.5) return false;
+    return true;
+  }
+
+  Widget _wrapPullToFullScreen(Widget child, {required bool isNested}) {
+    return PullToFullScreen(
+      isNested: isNested,
+      canTrigger: _canPullDownToFullScreen,
+      getThreshold: () => Pref.pullDownFullScreenThreshold.toDouble(),
+      onTrigger: () => plPlayerController?.triggerFullScreen(status: true),
+      child: child,
+    );
   }
 
   /// 未开启自动播放时触发播放
@@ -1634,18 +1666,21 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   Widget localIntroPanel({bool needCtr = true}) {
     return ScaffoldLayout(
-      body: CustomScrollView(
-        controller: needCtr
-            ? videoDetailController.effectiveIntroScrollCtr
-            : null,
-        physics: !needCtr ? platformAlwaysClampingPhysics : null,
-        key: const PageStorageKey(CommonIntroController),
-        slivers: [
-          SliverPadding(
-            padding: .only(top: 7, bottom: padding.bottom + 100),
-            sliver: const LocalIntroPanel(),
-          ),
-        ],
+      body: _wrapPullToFullScreen(
+        isNested: !needCtr,
+        CustomScrollView(
+          controller: needCtr
+              ? videoDetailController.effectiveIntroScrollCtr
+              : null,
+          physics: const AlwaysScrollableScrollPhysics(),
+          key: const PageStorageKey(CommonIntroController),
+          slivers: [
+            SliverPadding(
+              padding: .only(top: 7, bottom: padding.bottom + 100),
+              sliver: const LocalIntroPanel(),
+            ),
+          ],
+        ),
       ),
       fab: Padding(
         padding: .only(
@@ -1673,7 +1708,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       controller: needCtr
           ? videoDetailController.effectiveIntroScrollCtr
           : null,
-      physics: !needCtr ? platformAlwaysClampingPhysics : null,
+      physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         if (videoDetailController.isUgc) ...[
           UgcIntroPanel(
@@ -1717,6 +1752,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         ),
       ],
     );
+    child = _wrapPullToFullScreen(child, isNested: !needCtr);
 
     if (videoDetailController.isPlayAll) {
       child = IntroLayout(

@@ -127,6 +127,23 @@ List<SettingsModel> get playSettings => [
     defaultVal: true,
   ),
   const SwitchModel(
+    title: '下拉进入全屏',
+    subtitle: '在视频简介列表顶部继续下拉，圆形进度条填满后松手进入全屏',
+    leading: Icon(Icons.zoom_out_map_outlined),
+    setKey: SettingBoxKey.enableIntroSlideFS,
+    defaultVal: false,
+  ),
+  NormalModel(
+    title: '下拉进入全屏的触发距离',
+    subtitle: '下拉多少距离达到就绪状态（20~100），数值越小越灵敏',
+    leading: const Icon(Icons.straighten),
+    getTrailing: (theme) => Text(
+      '${Pref.pullDownFullScreenThreshold} px',
+      style: TextStyle(color: theme.colorScheme.primary),
+    ),
+    onTap: _showPullDownThresholdDialog,
+  ),
+  const SwitchModel(
     title: '提前初始化播放器',
     subtitle: '相对减少手动播放加载时间',
     leading: Icon(Icons.play_circle_outlined),
@@ -479,6 +496,31 @@ Future<void> _showAngleDegreesDialog(
   );
   if (res != null) {
     await GStorage.setting.put(SettingBoxKey.angleDegrees, res.toInt());
+    setState();
+  }
+}
+
+Future<void> _showPullDownThresholdDialog(
+  BuildContext context,
+  VoidCallback setState,
+) async {
+  final res = await showDialog<double>(
+    context: context,
+    builder: (context) => SliderDialog(
+      title: const Text('下拉进入全屏的触发距离'),
+      min: 20.0,
+      max: 100.0,
+      divisions: 80,
+      precise: 0,
+      value: Pref.pullDownFullScreenThreshold.toDouble(),
+      suffix: ' px',
+    ),
+  );
+  if (res != null) {
+    await GStorage.setting.put(
+      SettingBoxKey.pullDownFullScreenThreshold,
+      res.round().clamp(20, 100),
+    );
     setState();
   }
 }

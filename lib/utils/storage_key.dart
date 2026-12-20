@@ -126,6 +126,8 @@ abstract final class SettingBoxKey {
       enableSlideVolumeBrightness = 'enableSlideVolumeBrightness',
       enableScrollVolume = 'enableScrollVolume',
       enableSlideFS = 'enableSlideFS',
+      enableIntroSlideFS = 'enableIntroSlideFS',
+      pullDownFullScreenThreshold = 'pullDownFullScreenThreshold',
       retryCount = 'retryCount',
       retryDelay = 'retryDelay',
       liveQuality = 'liveQuality',

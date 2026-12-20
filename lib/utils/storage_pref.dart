@@ -567,6 +567,17 @@ abstract final class Pref {
   static bool get enableSlideFS =>
       _setting.get(SettingBoxKey.enableSlideFS, defaultValue: true);
 
+  static bool get enableIntroSlideFS => _setting.get(
+    SettingBoxKey.enableIntroSlideFS,
+    defaultValue: false,
+  );
+
+  /// 下拉进入全屏所需的累计下拉距离（逻辑像素），可调范围 20~100。
+  static int get pullDownFullScreenThreshold => (_setting.get(
+    SettingBoxKey.pullDownFullScreenThreshold,
+    defaultValue: 50,
+  ) as num).toInt().clamp(20, 100);
+
   static int get retryCount =>
       _setting.get(SettingBoxKey.retryCount, defaultValue: 2);
 
